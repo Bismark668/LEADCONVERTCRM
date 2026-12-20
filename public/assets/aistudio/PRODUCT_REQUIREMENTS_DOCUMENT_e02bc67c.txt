@@ -1,0 +1,119 @@
+*PRODUCT REQUIREMENTS DOCUMENT (PRD)*
+
+*App Name:* LeadConvert CRM
+*Version:* 1.0
+*For:* Small Business in Ghana
+*Goal:* Capture new leads, follow up, and convert them into paying customers
+
+### 1. PROBLEM
+Small businesses lose customers because leads from WhatsApp, Instagram, walk-ins, and referrals are not tracked. No follow-up = no sales.
+
+### 2. SOLUTION
+A simple CRM web app where all leads are in one place, with stages, reminders, notes, and conversion tracking.
+
+### 3. USERS
+
+*1. Admin / Owner*
+- Sees everything
+- Adds staff, manages settings, views reports
+
+*2. Sales Staff*
+- Adds leads, calls leads, updates stages, adds notes
+
+*3. Lead / Customer*
+- Fills lead form, receives WhatsApp / Email follow-up
+
+### 4. CORE FEATURES
+
+*4.1 Dashboard*
+- Total Leads (Today, This Week, This Month)
+- Total Won, Total Lost
+- Conversion Rate = Won / Total Leads x 100
+- Leads by Source chart
+- Today's Follow-ups list
+- Recent Activity feed
+
+*4.2 Leads Management*
+- Add Lead Form Fields: Full Name (required), Phone (required), WhatsApp Number, Email, Company Name, Service Interested In, Lead Source, Budget (GHS), Location, Assigned To, Notes, Next Follow-up Date
+- Lead Stages (Kanban): New, Contacted, Qualified, Proposal Sent, Negotiation, Won, Lost
+- Drag and drop between stages
+- Search by name, phone, company
+- Filter by Source, Stage, Assigned To, Date
+- Prevent duplicate leads by phone number - show warning if phone already exists
+- Lead Score: Hot (follow up in 24h), Warm (follow up in 3 days), Cold (follow up in 7 days)
+
+*4.3 Lead Details Page*
+- Shows all lead info
+- Timeline: Every call, WhatsApp, email, note, stage change with date and staff name
+- Buttons: Call Now, WhatsApp Now (opens http://wa.me link), Send Email
+- Add Note box
+- Set Next Follow-up Date + Reminder
+- Edit Lead button
+- Convert to Customer button (when Won)
+
+*4.4 Conversion Flow*
+- When lead moves to Won: System asks for Deal Amount and Payment Status. Lead is copied to Customers page. Lead stage becomes Won and is locked from editing unless Admin unlocks.
+- When lead moves to Lost: System must ask for Lost Reason. Options: Too Expensive, No Response, Chose Competitor, Not Ready Yet, Invalid Lead. Notes field required.
+
+*4.5 Customers Page*
+- List of all converted leads
+- Fields: Name, Phone, Company, Total Spent, First Purchase Date, Assigned Staff
+- Click to view customer history
+
+*4.6 Activities & Reminders*
+- Activity Types: Call, WhatsApp, Email, Meeting, Follow-up
+- Each activity has: Lead, Type, Notes, Date, Next Action
+- Dashboard shows overdue follow-ups in red
+
+*4.7 Reports Page*
+- Conversion Rate by Month
+- Leads by Source (WhatsApp, Instagram, Referral, Walk-in, Website)
+- Leads by Staff Member
+- Lost Reasons Chart
+- Export Reports to Excel / PDF
+
+*4.8 Settings*
+- Manage Users: Add, Edit, Delete, Role (Admin, Sales)
+- Manage Services List
+- Manage Lead Sources List
+- Manage Lead Stages
+
+### 5. USER STORIES
+
+1. As a Sales Staff, I want to add a new lead in less than 30 seconds so I don't lose the customer.
+2. As a Sales Staff, I want to see today's follow-ups on my dashboard so I know who to call.
+3. As an Admin, I want to see conversion rate by staff so I know who is performing.
+4. As an Admin, I want to see why we lose leads so I can fix pricing or service.
+5. As a Sales Staff, I want to click WhatsApp and message the lead directly from the CRM.
+
+### 6. ACCEPTANCE CRITERIA (How to know it works)
+
+- User can add a lead and it appears in New stage
+- User can drag lead from New to Contacted
+- User can add a note and it appears in timeline
+- When lead is marked Won, it appears in Customers
+- When lead is marked Lost, system forces user to pick a reason
+- Dashboard numbers update automatically when lead stage changes
+- App works well on mobile phone and desktop
+
+### 7. DESIGN REQUIREMENTS
+- Clean, simple, modern design
+- Colors: White background, Green primary color, Dark grey text
+- Large buttons, easy to read fonts
+- Must work on mobile - staff will use phones mostly
+- No complicated menus
+
+### 8. TECHNICAL REQUIREMENTS FOR GOOGLE AI STUDIO
+- Build as a responsive web app
+- Use sample data for 10 leads, 3 staff, 5 customers for testing
+- Use local storage / mock data first, so I can test without backend
+- Later, allow connection to Firebase / Google Sheets
+
+### 9. FUTURE FEATURES (Version 2)
+- Automatic WhatsApp welcome message
+- Email automation
+- Payment integration with Paystack / MTN MoMo
+- Quotation / Invoice generator
+- Mobile App version
+
+

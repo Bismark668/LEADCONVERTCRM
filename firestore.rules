@@ -1,0 +1,392 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Security Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerUid) {
+      return isVerified() && request.auth.uid == ownerUid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email.lower() == 'arthurbismark43@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStrList(v, maxLen) {
+      return v is list && v.size() <= maxLen && (v.size() == 0 || v[0] is string);
+    }
+
+    // ---- Validation Blueprints (Synced with firebase-blueprint.json) ----
+    function isValidWorkspace(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'name', 'businessName', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'name', 'role', 'email', 'phone', 'businessName', 'location',
+          'tinNumber', 'paymentInstructions', 'avatarUrl',
+          'services', 'sources', 'stages', 'createdAt', 'updatedAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && d.businessName is string && d.businessName.size() >= 1 && d.businessName.size() <= 160
+        && (!('role' in d) || (d.role is string && d.role.size() <= 80))
+        && (!('email' in d) || (d.email is string && d.email.size() <= 160))
+        && (!('phone' in d) || (d.phone is string && d.phone.size() <= 40))
+        && (!('location' in d) || (d.location is string && d.location.size() <= 160))
+        && (!('tinNumber' in d) || (d.tinNumber is string && d.tinNumber.size() <= 60))
+        && (!('paymentInstructions' in d) || (d.paymentInstructions is string && d.paymentInstructions.size() <= 500))
+        && (!('avatarUrl' in d) || (d.avatarUrl is string && d.avatarUrl.size() <= 300))
+        && (!('services' in d) || isValidStrList(d.services, 40))
+        && (!('sources' in d) || isValidStrList(d.sources, 25))
+        && (!('stages' in d) || isValidStrList(d.stages, 25))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidLead(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'fullName', 'phone', 'stage', 'source', 'score', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'fullName', 'phone', 'whatsapp', 'email', 'company',
+          'service', 'source', 'budgetGhs', 'location', 'assignedToId', 'stage',
+          'score', 'nextFollowUpDate', 'nextAction', 'notes', 'dealAmountGhs',
+          'paymentStatus', 'lostReason', 'lostNotes', 'isLocked',
+          'createdAt', 'updatedAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 120
+        && d.phone is string && d.phone.size() >= 1 && d.phone.size() <= 40
+        && d.stage is string && d.stage.size() >= 1 && d.stage.size() <= 80
+        && d.source is string && d.source.size() >= 1 && d.source.size() <= 80
+        && d.score in ['Hot', 'Warm', 'Cold']
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && (!('whatsapp' in d) || (d.whatsapp is string && d.whatsapp.size() <= 40))
+        && (!('email' in d) || (d.email is string && d.email.size() <= 160))
+        && (!('company' in d) || (d.company is string && d.company.size() <= 160))
+        && (!('service' in d) || (d['service'] is string && d['service'].size() <= 160))
+        && (!('location' in d) || (d.location is string && d.location.size() <= 160))
+        && (!('assignedToId' in d) || (d.assignedToId is string && d.assignedToId.size() <= 128))
+        && (!('nextFollowUpDate' in d) || (d.nextFollowUpDate is string && d.nextFollowUpDate.size() <= 20))
+        && (!('nextAction' in d) || (d.nextAction is string && d.nextAction.size() <= 240))
+        && (!('notes' in d) || (d.notes is string && d.notes.size() <= 2000))
+        && (!('lostReason' in d) || (d.lostReason is string && d.lostReason.size() <= 80))
+        && (!('lostNotes' in d) || (d.lostNotes is string && d.lostNotes.size() <= 1000))
+        && (!('paymentStatus' in d) || d.paymentStatus in ['Paid', 'Deposit Paid', 'Pending'])
+        && (!('budgetGhs' in d) || ((d.budgetGhs is int || d.budgetGhs is float) && d.budgetGhs >= 0 && d.budgetGhs <= 100000000))
+        && (!('dealAmountGhs' in d) || ((d.dealAmountGhs is int || d.dealAmountGhs is float) && d.dealAmountGhs >= 0 && d.dealAmountGhs <= 100000000))
+        && (!('isLocked' in d) || d.isLocked is bool)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'name', 'phone', 'totalSpentGhs', 'paymentStatus', 'firstPurchaseDate', 'updatedAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'leadId', 'name', 'phone', 'company',
+          'totalSpentGhs', 'paymentStatus', 'firstPurchaseDate', 'assignedToId', 'updatedAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+        && d.phone is string && d.phone.size() >= 1 && d.phone.size() <= 40
+        && (d.totalSpentGhs is int || d.totalSpentGhs is float) && d.totalSpentGhs >= 0 && d.totalSpentGhs <= 100000000
+        && d.paymentStatus in ['Paid', 'Deposit Paid', 'Pending']
+        && d.firstPurchaseDate is string && d.firstPurchaseDate.size() <= 20
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && (!('leadId' in d) || (d.leadId is string && d.leadId.size() <= 128))
+        && (!('company' in d) || (d.company is string && d.company.size() <= 160))
+        && (!('assignedToId' in d) || (d.assignedToId is string && d.assignedToId.size() <= 128))
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidActivity(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'leadId', 'leadName', 'type', 'summary', 'timestamp'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'leadId', 'leadName', 'type', 'summary',
+          'nextAction', 'dueDate', 'staffName', 'timestamp'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.leadId is string && d.leadId.size() <= 128
+        && d.leadName is string && d.leadName.size() <= 120
+        && d.type is string && d.type.size() <= 40
+        && d.summary is string && d.summary.size() >= 1 && d.summary.size() <= 1000
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && (!('nextAction' in d) || (d.nextAction is string && d.nextAction.size() <= 240))
+        && (!('dueDate' in d) || (d.dueDate is string && d.dueDate.size() <= 20))
+        && (!('staffName' in d) || (d.staffName is string && d.staffName.size() <= 120))
+        && d.timestamp is timestamp;
+    }
+
+    function isValidInvoice(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'docNumber', 'docType', 'status', 'clientName', 'issueDate', 'dueDate', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'docNumber', 'docType', 'status',
+          'clientName', 'clientCompany', 'clientPhone', 'clientEmail',
+          'leadId', 'customerId', 'issueDate', 'dueDate',
+          'discountGhs', 'vatRate', 'notes', 'lineItems', 'createdAt', 'updatedAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.docNumber is string && d.docNumber.size() >= 1 && d.docNumber.size() <= 40
+        && d.docType in ['Quote', 'Invoice']
+        && d.status in ['Draft', 'Sent', 'Partial', 'Paid']
+        && d.clientName is string && d.clientName.size() >= 1 && d.clientName.size() <= 120
+        && d.issueDate is string && d.issueDate.size() <= 20
+        && d.dueDate is string && d.dueDate.size() <= 20
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && (!('clientCompany' in d) || (d.clientCompany is string && d.clientCompany.size() <= 160))
+        && (!('clientPhone' in d) || (d.clientPhone is string && d.clientPhone.size() <= 40))
+        && (!('clientEmail' in d) || (d.clientEmail is string && d.clientEmail.size() <= 160))
+        && (!('leadId' in d) || (d.leadId is string && d.leadId.size() <= 128))
+        && (!('customerId' in d) || (d.customerId is string && d.customerId.size() <= 128))
+        && (!('notes' in d) || (d.notes is string && d.notes.size() <= 1000))
+        && (!('discountGhs' in d) || ((d.discountGhs is int || d.discountGhs is float) && d.discountGhs >= 0 && d.discountGhs <= 100000000))
+        && (!('vatRate' in d) || ((d.vatRate is int || d.vatRate is float) && d.vatRate >= 0 && d.vatRate <= 50))
+        && (!('lineItems' in d) || (d.lineItems is list && d.lineItems.size() <= 25 && (d.lineItems.size() == 0 || d.lineItems[0] is map)))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidPayment(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'invoiceId', 'amountGhs', 'method', 'paidDate', 'createdAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'invoiceId', 'amountGhs', 'method', 'paidDate', 'reference', 'createdAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.invoiceId is string && d.invoiceId.size() >= 1 && d.invoiceId.size() <= 128
+        && (d.amountGhs is int || d.amountGhs is float) && d.amountGhs > 0 && d.amountGhs <= 100000000
+        && d.method is string && d.method.size() >= 1 && d.method.size() <= 40
+        && d.paidDate is string && d.paidDate.size() <= 20
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && (!('reference' in d) || (d.reference is string && d.reference.size() <= 120))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidExpense(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'category', 'description', 'amountGhs', 'date', 'createdAt'])
+        && d.keys().hasOnly([
+          'ownerId', 'id', 'category', 'description', 'amountGhs', 'date', 'createdAt'
+        ])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.category is string && d.category.size() >= 1 && d.category.size() <= 60
+        && d.description is string && d.description.size() >= 1 && d.description.size() <= 240
+        && (d.amountGhs is int || d.amountGhs is float) && d.amountGhs > 0 && d.amountGhs <= 100000000
+        && d.date is string && d.date.size() <= 20
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidTemplate(d, ownerUid) {
+      return d.keys().hasAll(['ownerId', 'name', 'category', 'body', 'updatedAt'])
+        && d.keys().hasOnly(['ownerId', 'id', 'name', 'category', 'body', 'updatedAt'])
+        && d.ownerId == ownerUid
+        && d.ownerId == request.auth.uid
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && d.category is string && d.category.size() >= 1 && d.category.size() <= 40
+        && d.body is string && d.body.size() >= 1 && d.body.size() <= 1000
+        && (!('id' in d) || (d.id is string && d.id.size() <= 128))
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidPublicInquiry(d) {
+      return d.keys().hasAll(['fullName', 'phone', 'service', 'source', 'createdAt'])
+        && d.keys().hasOnly([
+          'fullName', 'phone', 'email', 'company', 'service',
+          'budgetGhs', 'location', 'notes', 'source', 'createdAt'
+        ])
+        && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 120
+        && d.phone is string && d.phone.size() >= 7 && d.phone.size() <= 40
+        && d['service'] is string && d['service'].size() >= 1 && d['service'].size() <= 160
+        && d.source is string && d.source.size() >= 1 && d.source.size() <= 40
+        && (!('email' in d) || (d.email is string && d.email.size() <= 160))
+        && (!('company' in d) || (d.company is string && d.company.size() <= 160))
+        && (!('location' in d) || (d.location is string && d.location.size() <= 160))
+        && (!('notes' in d) || (d.notes is string && d.notes.size() <= 1500))
+        && (!('budgetGhs' in d) || ((d.budgetGhs is int || d.budgetGhs is float) && d.budgetGhs >= 0 && d.budgetGhs <= 100000000))
+        && d.createdAt == request.time;
+    }
+
+    // ---- Owner-Scoped Workspaces ----
+    match /workspaces/{ownerUid} {
+      allow get: if isOwner(ownerUid) && isValidId(ownerUid);
+      allow create: if isOwner(ownerUid) && isValidId(ownerUid)
+        && isValidWorkspace(incoming(), ownerUid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(ownerUid) && isValidId(ownerUid)
+        && isValidWorkspace(incoming(), ownerUid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'email', 'phone', 'businessName', 'location',
+          'tinNumber', 'paymentInstructions', 'avatarUrl',
+          'services', 'sources', 'stages', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /leads/{leadId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(leadId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(leadId)
+          && isValidLead(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(leadId)
+          && isValidLead(incoming(), ownerUid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              existing().stage == 'Won'
+              && ('isLocked' in existing())
+              && existing().isLocked == true
+              && (
+                (incoming().diff(existing()).affectedKeys().hasOnly(['isLocked', 'updatedAt']) && incoming().isLocked == false)
+                || incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt'])
+                || isAdmin()
+              )
+            )
+            || (
+              (!(existing().stage == 'Won' && ('isLocked' in existing()) && existing().isLocked == true))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'id', 'fullName', 'phone', 'whatsapp', 'email', 'company',
+                'service', 'source', 'budgetGhs', 'location', 'assignedToId', 'stage',
+                'score', 'nextFollowUpDate', 'nextAction', 'notes', 'dealAmountGhs',
+                'paymentStatus', 'lostReason', 'lostNotes', 'isLocked', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(leadId);
+      }
+
+      match /customers/{customerId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(customerId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(customerId)
+          && isValidCustomer(incoming(), ownerUid)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(customerId)
+          && isValidCustomer(incoming(), ownerUid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'id', 'leadId', 'name', 'phone', 'company',
+            'totalSpentGhs', 'paymentStatus', 'firstPurchaseDate', 'assignedToId', 'updatedAt'
+          ]);
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(customerId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(activityId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(activityId)
+          && isValidActivity(incoming(), ownerUid)
+          && incoming().timestamp == request.time;
+        allow update: if false;
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(activityId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(invoiceId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(invoiceId)
+          && isValidInvoice(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(invoiceId)
+          && isValidInvoice(incoming(), ownerUid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'id', 'docNumber', 'docType', 'status',
+            'clientName', 'clientCompany', 'clientPhone', 'clientEmail',
+            'leadId', 'customerId', 'issueDate', 'dueDate',
+            'discountGhs', 'vatRate', 'notes', 'lineItems', 'updatedAt'
+          ]);
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(invoiceId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(paymentId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(paymentId)
+          && isValidPayment(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(paymentId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(expenseId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(expenseId)
+          && isValidExpense(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(expenseId)
+          && isValidExpense(incoming(), ownerUid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'id', 'category', 'description', 'amountGhs', 'date'
+          ]);
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(expenseId);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(templateId);
+        allow list: if isOwner(ownerUid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(templateId)
+          && isValidTemplate(incoming(), ownerUid)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(templateId)
+          && isValidTemplate(incoming(), ownerUid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'id', 'name', 'category', 'body', 'updatedAt'
+          ]);
+        allow delete: if isOwner(ownerUid) && isValidId(ownerUid) && isValidId(templateId);
+      }
+    }
+
+    // ---- Write-Only Public Lead Capture Dropbox ----
+    match /publicInquiries/{inquiryId} {
+      allow create: if isValidId(inquiryId) && isValidPublicInquiry(incoming());
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}

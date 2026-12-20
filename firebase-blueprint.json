@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Single-owner Admin & Sales profile, agency billing settings, and customizable CRM lists.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "location": { "type": "string", "maxLength": 160 },
+        "tinNumber": { "type": "string", "maxLength": 60 },
+        "paymentInstructions": { "type": "string", "maxLength": 500 },
+        "avatarUrl": { "type": "string", "maxLength": 300 },
+        "services": { "type": "array" },
+        "sources": { "type": "array" },
+        "stages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "businessName", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "CRM sales inquiry tracked across pipeline stages.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 160 },
+        "service": { "type": "string", "maxLength": 160 },
+        "source": { "type": "string", "maxLength": 80 },
+        "budgetGhs": { "type": "number" },
+        "location": { "type": "string", "maxLength": 160 },
+        "assignedToId": { "type": "string", "maxLength": 128 },
+        "stage": { "type": "string", "maxLength": 80 },
+        "score": { "type": "string", "enum": ["Hot", "Warm", "Cold"] },
+        "nextFollowUpDate": { "type": "string", "maxLength": 20 },
+        "nextAction": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "dealAmountGhs": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Deposit Paid", "Pending"] },
+        "lostReason": { "type": "string", "maxLength": 80 },
+        "lostNotes": { "type": "string", "maxLength": 1000 },
+        "isLocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fullName", "phone", "stage", "source", "score", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Converted paying client record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "company": { "type": "string", "maxLength": 160 },
+        "totalSpentGhs": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Deposit Paid", "Pending"] },
+        "firstPurchaseDate": { "type": "string", "maxLength": 20 },
+        "assignedToId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "totalSpentGhs", "paymentStatus", "firstPurchaseDate", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Interaction log entry and follow-up reminder.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "leadName": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "nextAction": { "type": "string", "maxLength": 240 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "staffName": { "type": "string", "maxLength": 120 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "leadId", "leadName", "type", "summary", "timestamp"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Branded quote or GHS invoice linked to a lead or customer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "docNumber": { "type": "string", "maxLength": 40 },
+        "docType": { "type": "string", "enum": ["Quote", "Invoice"] },
+        "status": { "type": "string", "enum": ["Draft", "Sent", "Partial", "Paid"] },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientCompany": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "issueDate": { "type": "string", "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "discountGhs": { "type": "number" },
+        "vatRate": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "lineItems": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "docNumber", "docType", "status", "clientName", "issueDate", "dueDate", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Partial or full payment recorded against an invoice.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "amountGhs": { "type": "number" },
+        "method": { "type": "string", "maxLength": 40 },
+        "paidDate": { "type": "string", "maxLength": 20 },
+        "reference": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "invoiceId", "amountGhs", "method", "paidDate", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Agency operating expense for profit and cashflow overview.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 240 },
+        "amountGhs": { "type": "number" },
+        "date": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "description", "amountGhs", "date", "createdAt"]
+    },
+    "WhatsAppTemplate": {
+      "title": "WhatsAppTemplate",
+      "description": "Reusable quick-reply message template with merge placeholders.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 40 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "body", "updatedAt"]
+    },
+    "PublicInquiry": {
+      "title": "PublicInquiry",
+      "description": "Write-only dropbox for public lead capture form submissions.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 160 },
+        "service": { "type": "string", "maxLength": 160 },
+        "budgetGhs": { "type": "number" },
+        "location": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "source": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "service", "source", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerUid}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Single-owner workspace profile and customizable CRM lists."
+    },
+    "/workspaces/{ownerUid}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Owner-scoped CRM leads."
+    },
+    "/workspaces/{ownerUid}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Owner-scoped paying customers."
+    },
+    "/workspaces/{ownerUid}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Owner-scoped interaction logs and reminders."
+    },
+    "/workspaces/{ownerUid}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Owner-scoped quotes and invoices."
+    },
+    "/workspaces/{ownerUid}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Owner-scoped partial and full invoice payments."
+    },
+    "/workspaces/{ownerUid}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Owner-scoped operating expenses."
+    },
+    "/workspaces/{ownerUid}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/WhatsAppTemplate" },
+      "description": "Owner-scoped WhatsApp quick-reply templates."
+    },
+    "/publicInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/PublicInquiry" },
+      "description": "Write-only dropbox for external lead capture form inquiries; readable only by verified admin."
+    }
+  }
+}

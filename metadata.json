@@ -1,0 +1,6 @@
+{
+  "name": "LeadConvert CRM",
+  "description": "A clean sales CRM for small businesses in Ghana to capture leads, track follow-ups, and convert inquiries into paying customers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
