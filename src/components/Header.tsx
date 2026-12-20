@@ -3,6 +3,7 @@ import {
   BellRing,
   Kanban,
   LayoutDashboard,
+  LogOut,
   Menu,
   Plus,
   Settings,
@@ -11,7 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { UserProfile } from '../types/crm';
 import { AdminAvatar } from './AdminAvatar';
 
@@ -30,6 +31,7 @@ interface HeaderProps {
   profile: UserProfile;
   onNavigate: (screen: ActiveScreen) => void;
   onAddLead: () => void;
+  onSignOut: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: ActiveScreen; label: string; icon: LucideIcon }> = [
@@ -41,8 +43,20 @@ const NAV_ITEMS: Array<{ id: ActiveScreen; label: string; icon: LucideIcon }> = 
   { id: 'reports', label: 'Reports', icon: BarChart3 },
 ];
 
-export function Header({ activeScreen, profile, onNavigate, onAddLead }: HeaderProps) {
+export function Header({ activeScreen, profile, onNavigate, onAddLead, onSignOut }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const isNavActive = (itemId: ActiveScreen) =>
     activeScreen === itemId || (itemId === 'leads' && activeScreen === 'lead-details');
@@ -50,6 +64,7 @@ export function Header({ activeScreen, profile, onNavigate, onAddLead }: HeaderP
   const handleSelect = (screen: ActiveScreen) => {
     onNavigate(screen);
     setMobileMenuOpen(false);
+    setProfileDropdownOpen(false);
   };
 
   return (
@@ -94,7 +109,7 @@ export function Header({ activeScreen, profile, onNavigate, onAddLead }: HeaderP
           })}
         </nav>
 
-        {/* Zone 3: Primary action + Profile Avatar (Settings) + Mobile Menu Toggle */}
+        {/* Zone 3: Primary action + Profile Avatar (Settings & Dropdown) + Mobile Menu Toggle */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
@@ -107,17 +122,54 @@ export function Header({ activeScreen, profile, onNavigate, onAddLead }: HeaderP
             <span className="hidden sm:inline">Add Lead</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelect('settings')}
-            aria-label="Open profile and settings"
-            title={`${profile.name} · ${profile.role}`}
-            className={`cursor-pointer rounded-full transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${
-              activeScreen === 'settings' ? 'ring-2 ring-[#16A34A] ring-offset-2' : ''
-            }`}
-          >
-            <AdminAvatar src={profile.avatarUrl} name={profile.name} size="sm" />
-          </button>
+          <div className="relative" ref={dropdownRef}>
+            <button
+              type="button"
+              onClick={() => setProfileDropdownOpen((prev) => !prev)}
+              aria-label="Open profile menu"
+              aria-expanded={profileDropdownOpen}
+              title={`${profile.name} · ${profile.role}`}
+              className={`cursor-pointer rounded-full transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                activeScreen === 'settings' || profileDropdownOpen
+                  ? 'ring-2 ring-[#16A34A] ring-offset-2'
+                  : ''
+              }`}
+            >
+              <AdminAvatar src={profile.avatarUrl} name={profile.name} size="sm" />
+            </button>
+
+            {profileDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xl z-50">
+                <div className="border-b border-slate-100 px-3 py-2.5">
+                  <p className="truncate font-display text-sm font-bold text-slate-900">
+                    {profile.name}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">{profile.email}</p>
+                </div>
+                <div className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSelect('settings')}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Settings className="h-4 w-4 text-slate-400" />
+                    <span>Settings &amp; Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      onSignOut();
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4 text-[#DC2626]" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

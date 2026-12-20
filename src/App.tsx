@@ -427,6 +427,7 @@ export default function App() {
           profile={profile}
           onNavigate={handleNavigate}
           onAddLead={handleOpenAddLead}
+          onSignOut={cloudAuth.signOut}
         />
 
         {activeScreen === 'dashboard' && (
