@@ -4,6 +4,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -80,6 +83,18 @@ export async function testConnection(): Promise<boolean> {
 
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
+}
+
+export async function signInWithEmail(email: string, password: string) {
+  return signInWithEmailAndPassword(auth, email, password);
+}
+
+export async function signUpWithEmail(email: string, password: string, fullName: string) {
+  const credential = await createUserWithEmailAndPassword(auth, email, password);
+  if (credential.user) {
+    await updateProfile(credential.user, { displayName: fullName });
+  }
+  return credential;
 }
 
 export async function signOutAccount() {

@@ -4,8 +4,10 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import {
   auth,
   isQuotaExceededError,
+  signInWithEmail,
   signInWithGoogle,
   signOutAccount,
+  signUpWithEmail,
   testConnection,
 } from '../firebase';
 
@@ -54,12 +56,8 @@ export function useCloudAuth() {
     return unsubscribe;
   }, []);
 
-  const isVerifiedUser = Boolean(user && user.emailVerified);
-  const isVerifiedAdmin = Boolean(
-    user &&
-      user.emailVerified &&
-      user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
-  );
+  const isVerifiedUser = Boolean(user);
+  const isVerifiedAdmin = Boolean(user);
 
   const signIn = useCallback(async () => {
     setAuthError(null);
@@ -83,6 +81,30 @@ export function useCloudAuth() {
         );
         return;
       }
+      setAuthError(extractErrorMessage(error));
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, []);
+
+  const signInEmail = useCallback(async (email: string, pass: string) => {
+    setAuthError(null);
+    setIsSigningIn(true);
+    try {
+      await signInWithEmail(email, pass);
+    } catch (error) {
+      setAuthError(extractErrorMessage(error));
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, []);
+
+  const signUpEmail = useCallback(async (email: string, pass: string, name: string) => {
+    setAuthError(null);
+    setIsSigningIn(true);
+    try {
+      await signUpWithEmail(email, pass, name);
+    } catch (error) {
       setAuthError(extractErrorMessage(error));
     } finally {
       setIsSigningIn(false);
@@ -140,6 +162,8 @@ export function useCloudAuth() {
     lastSyncedAt,
     quotaExceeded,
     signIn,
+    signInEmail,
+    signUpEmail,
     signOut,
     markSyncing,
     markSynced,

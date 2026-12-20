@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivitiesView } from './components/ActivitiesView';
 import { AddLeadModal } from './components/AddLeadModal';
+import { AuthGateModal } from './components/AuthGateModal';
 import { CustomersView } from './components/CustomersView';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -397,6 +398,21 @@ export default function App() {
             }
             await submitPublicInquiry(input);
           }}
+        />
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      </ErrorBoundary>
+    );
+  }
+
+  if (!cloudAuth.user) {
+    return (
+      <ErrorBoundary>
+        <AuthGateModal
+          isSigningIn={cloudAuth.isSigningIn}
+          authError={cloudAuth.authError}
+          onSignInGoogle={cloudAuth.signIn}
+          onSignInEmail={cloudAuth.signInEmail}
+          onSignUpEmail={cloudAuth.signUpEmail}
         />
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
       </ErrorBoundary>
